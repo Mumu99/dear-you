@@ -16,5 +16,8 @@
   "description": "Dear You · 冬日来信 — customizable Christmas cards and a WebGL particle tree",
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "@edgeone/pages-blob": "^0.0.21"
   }
 }

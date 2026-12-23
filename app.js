@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   'use strict';
   const C=WinterCore,$=id=>document.getElementById(id),sourceHTML='<!doctype html>\n'+document.documentElement.outerHTML;
   let seed={},artData={layouts:{},files:{}};
@@ -6,7 +6,7 @@
   try{artData=JSON.parse($('art-data').textContent);}catch{}
   function encodeShare(value){const bytes=new TextEncoder().encode(value);let bin='';for(const b of bytes)bin+=String.fromCharCode(b);return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
   function decodeShare(value){const b64=value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4),bin=atob(b64);return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));}
-  try{const shared=new URLSearchParams(location.search).get('gift');if(shared){const parsed=JSON.parse(decodeShare(shared));if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))seed={...seed,mode:'gift',state:parsed};}}catch(error){console.warn('无法读取分享链接中的贺卡内容',error);}
+  try{const query=new URLSearchParams(location.search),shared=query.get('gift'),short=query.get('g');if(shared){const parsed=JSON.parse(decodeShare(shared));if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))seed={...seed,mode:'gift',state:parsed};}else if(short&&/^[a-z0-9]{8}$/i.test(short)){const response=await fetch('/api/gift?id='+short.toLowerCase());if(response.ok){const parsed=await response.json();if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))seed={...seed,mode:'gift',state:parsed};}}}catch(error){console.warn('无法读取分享链接中的贺卡内容',error);}
   const gift=seed.mode==='gift',storageKey='winter-letter:'+String(seed.draftId||'winter-letter-v6').slice(0,100);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width: 767px)');
   let state=C.normalize(seed.state),scene='tree',cardOpen=false,viewing=gift,editorOpen=false,saveTimer,toastTimer,undoAction;
@@ -93,11 +93,13 @@
   function filename(prefix,ext){return prefix+(state.recipient?'-'+state.recipient.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'').slice(0,24):'')+'.'+ext;}
   function exportHTML(mode){const doc=new DOMParser().parseFromString(sourceHTML,'text/html');doc.querySelectorAll('script:not([data-winter-source]),base').forEach(node=>node.remove());doc.getElementById('card-data').textContent=C.safeJSON({version:2,mode,draftId:'letter-'+Date.now().toString(36),musicPreference:state.music,state:C.normalize(state)});doc.title=state.title||'冬日来信';if(mode==='gift'){doc.body.dataset.scene='card';doc.body.classList.add('gift-mode','gift-running');doc.getElementById('tree-scene').hidden=true;doc.getElementById('card-scene').hidden=false;doc.getElementById('envelope-scene').hidden=false;const layout=artData.layouts[state.cover],files={};if(layout)for(const[key,value]of Object.entries(artData.files))if(key.startsWith('/assets/cards/'+state.cover+'/'))files[key]=value;doc.getElementById('art-data').textContent=C.safeJSON({layouts:layout?{[state.cover]:layout}:{},files});}return'<!doctype html>\n'+doc.documentElement.outerHTML;}
   function saveHTML(mode){try{const result=download(new Blob([exportHTML(mode)],{type:'text/html;charset=utf-8'}),filename(mode==='gift'?'圣诞来信':'圣诞来信-可编辑','html'));notice(result.message);}catch{notice('保存失败，请重试');}}
-  function shareURL(){return location.origin+location.pathname+'?gift='+encodeShare(JSON.stringify(state));}
+  function shareState(){const full=C.normalize(state),out={};for(const[key,value]of Object.entries(full)){if(key==='treeLooks'||Object.is(value,C.defaults[key]))continue;out[key]=value;}return out;}
+  function shareURL(){return location.origin+location.pathname+'?gift='+encodeShare(JSON.stringify(shareState()));}
+  async function shortShareURL(){try{const response=await fetch('/api/gift',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(shareState())});if(!response.ok)return'';const data=await response.json();return typeof data.id==='string'&&/^[a-z0-9]{8}$/.test(data.id)?location.origin+location.pathname+'?g='+data.id:'';}catch{return'';}}
   async function copyShareLink(){
     $('save-menu').hidePopover();
     if(location.protocol==='file:'){notice('本地文件打开无法生成分享链接，请部署到网站后再分享');return;}
-    const url=shareURL();let copied=true;
+    const url=(await shortShareURL())||shareURL();let copied=true;
     try{await navigator.clipboard.writeText(url);}catch{copied=false;}
     if(!copied){const active=document.activeElement,ta=document.createElement('textarea');ta.value=url;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='0';ta.style.opacity='0';document.body.append(ta);ta.select();try{copied=document.execCommand('copy');}catch{copied=false;}ta.remove();active?.focus?.();}
     if(!copied){const dialog=$('share-dialog'),input=$('share-input');input.value=url;if(!dialog.open)dialog.showModal();input.focus();input.select();return;}
