@@ -40,12 +40,15 @@ for (const id of ['winter-moonlight','forest-letter','gift-atelier','snow-town']
 const safe = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 const authored = value => value.replace(/<(script|style)\b([^>]*)>/gi, '<$1$2 data-winter-source>');
 html = html.replace('/* INLINE_STYLE */', () => css.replace('INLINE_FONT',font).replace('INLINE_LETTER_FONT','data:font/ttf;base64,'+letterFonts).replace('INLINE_CAVEAT_FONT','data:font/ttf;base64,'+caveatFont)).replace('/* INLINE_CORE */', () => core).replace('/* INLINE_SCENE */',() => scene).replace('/* INLINE_GPU */',() => gpu.replace(/<\/script/gi,'<\\/script')).replace('/* INLINE_APP */', () => app).replace('"INLINE_NOTICES"', () => safe(notices)).replace('"INLINE_ART"', () => safe({layouts:arts,files:artFiles}));
+const giftCss=css.replace('INLINE_FONT','fonts/PinyonScript-Regular.ttf').replace('INLINE_LETTER_FONT','fonts/LongCang-Regular.ttf');
+const giftHtml=fs.readFileSync(path.join(here,'template.html'),'utf8').replace('<!-- INLINE_SCENE_CONTROLS -->',()=>sceneControls).replace('/* INLINE_STYLE */',()=>giftCss).replace('/* INLINE_CORE */',()=>core).replace('/* INLINE_SCENE */',()=>scene).replace('/* INLINE_GPU */',()=>gpu.replace(/<\/script/gi,'<\\/script')).replace('/* INLINE_APP */',()=>app).replace('"INLINE_NOTICES"',()=>safe(notices)).replace('"INLINE_ART"',()=>safe({layouts:{},files:{}}));
 const releaseFile=path.join(root,'冬日来信.html');
 const dataPattern=/(<script\b[^>]*\bid="card-data"[^>]*>)([\s\S]*?)(<\/script>)/;
 const seed={version:2,mode:'editor',draftId:'dear-you',state:{}};
 seed.state={...seed.state,...require('./presets/display.json'),music:true};
 seed.musicPreference=true;
 const releaseHTML=html.replace(dataPattern,(_,start,data,end)=>start+safe(seed)+end);
+const giftReleaseHTML=giftHtml.replace(dataPattern,(_,start,data,end)=>start+safe(seed)+end);
 fs.writeFileSync(releaseFile, authored(releaseHTML));
 fs.writeFileSync(path.join(here, 'index.html'), authored(releaseHTML));
 console.log(`Built 冬日来信.html: ${(Buffer.byteLength(html) / 1024).toFixed(1)} KB`);
@@ -63,4 +66,9 @@ fs.copyFileSync(path.join(root,'圣诞树-独立版.html'),path.join(site,'tree.
 for(const file of ['LICENSE','THIRD_PARTY_NOTICES.txt'])fs.copyFileSync(path.join(here,file),path.join(site,file));
 fs.mkdirSync(path.join(site,'audio'),{recursive:true});
 for(const file of fs.readdirSync(path.join(here,'audio')))if(file.toLowerCase().endsWith('.mp3'))fs.copyFileSync(path.join(here,'audio',file),path.join(site,'audio',file));
-console.log('Built standalone website: dist/index.html, dist/tree.html and dist/audio/');
+fs.writeFileSync(path.join(site,'gift.html'),authored(giftReleaseHTML));
+fs.mkdirSync(path.join(site,'fonts'),{recursive:true});
+for(const file of ['PinyonScript-Regular.ttf','LongCang-Regular.ttf'])fs.copyFileSync(path.join(here,'third_party/fonts',file),path.join(site,'fonts',file));
+fs.mkdirSync(path.join(site,'gift-art'),{recursive:true});
+for(const id of Object.keys(arts)){const files={};for(const [key,value] of Object.entries(artFiles))if(key.startsWith('/assets/cards/'+id+'/'))files[key]=value;fs.writeFileSync(path.join(site,'gift-art',id+'.json'),JSON.stringify({layouts:{[id]:arts[id]},files}));}
+console.log(`Built standalone website: dist/index.html, dist/gift.html (${(Buffer.byteLength(giftReleaseHTML)/1024).toFixed(1)} KB), dist/tree.html, dist/audio/, dist/fonts/ and dist/gift-art/`);

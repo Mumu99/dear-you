@@ -27,6 +27,12 @@ body[data-scene=tree]{background:#040306}
 .tree-letter .tree-to{position:relative;margin:0;max-width:30ch;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:ChristmasScript,LetterHand,"Kaiti SC","STKaiti",cursive;font-weight:400;font-size:16px;line-height:1.7;letter-spacing:.04em;color:#f0dbe9;text-shadow:0 1px 8px #040306cc}
 .tree-letter .tree-message,.tree-letter .tree-sign{display:none}
 .tree-letter .tree-to[hidden]{display:none}
+.gift-loading{display:none;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 42%,#fffdf9 0%,#faf9f7 55%,#f1ece4 100%);color:#6c6259;font-family:LetterHand,"Kaiti SC","STKaiti",cursive;font-size:clamp(18px,4.5vw,26px);letter-spacing:.16em}
+.gift-loading:after{content:'';width:6px;height:6px;margin-left:10px;border-radius:50%;background:#a7322a;box-shadow:0 0 0 4px #a7322a1a;animation:gift-pulse 1.2s ease-in-out infinite}
+@keyframes gift-pulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+.gift-boot body{background:#faf9f7;overflow:hidden}
+.gift-boot body>:not(#gift-loading){display:none}
+.gift-boot .gift-loading{display:flex}
 @media(max-width:767px){.tree-letter{left:6.8%;right:auto;top:11.8%;width:auto;max-height:46vh;overflow:hidden;text-align:left}.tree-letter h1{font-size:clamp(26px,7vw,34px);margin-bottom:10px}.tree-letter .tree-to{font-size:14px;max-width:24ch}}
 
 :root{--font-hand-zh:"LetterHand";--font-caveat:"LetterEnglish";--z-envelope:15;--z-gift-transition:16}

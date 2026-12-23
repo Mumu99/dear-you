@@ -1,6 +1,7 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light dark"><meta name="description" content="可编辑、可离线赠送的圣诞树与纸雕贺卡。"><title>冬日来信</title><style>/* INLINE_STYLE */</style></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light dark"><meta name="description" content="可编辑、可离线赠送的圣诞树与纸雕贺卡。"><title>冬日来信</title><script>(function(){var q=new URLSearchParams(location.search),s=q.get('g');if(q.get('gift')||s)document.documentElement.classList.add('gift-boot');if(s&&/^[a-z0-9]{8}$/i.test(s))window.__giftState=fetch('/api/gift?id='+s.toLowerCase()).catch(function(){return null;});})();</script><style>/* INLINE_STYLE */</style></head>
 <body data-scene="tree">
+<div id="gift-loading" class="gift-loading" role="status"><span>正在展开你的来信</span></div>
 <header class="masthead"><span class="wordmark">冬日来信</span><div class="top-actions"><button id="replay-btn">重播</button><button id="pause-btn" aria-pressed="false">暂停</button><button id="sound-btn" aria-pressed="false">声音</button><button id="preview-btn">预览</button><button id="exit-preview" hidden>返回编辑</button><button id="clear-screen-btn" aria-pressed="false" title="隐藏操作界面，电脑按 Esc，手机轻点屏幕恢复">清屏</button></div></header>
 <main class="exhibition">
   <section id="envelope-scene" class="envelope-scene" aria-label="火漆信封" hidden><canvas aria-hidden="true"></canvas><button id="seal-open" aria-label="点一下火漆，拆开这封信" disabled></button><p id="envelope-hint" role="status">正在取信…</p></section><div id="gift-transition" class="gift-transition" aria-hidden="true" hidden></div>

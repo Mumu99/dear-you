@@ -6,8 +6,9 @@
   try{artData=JSON.parse($('art-data').textContent);}catch{}
   function encodeShare(value){const bytes=new TextEncoder().encode(value);let bin='';for(const b of bytes)bin+=String.fromCharCode(b);return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
   function decodeShare(value){const b64=value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4),bin=atob(b64);return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));}
-  try{const query=new URLSearchParams(location.search),shared=query.get('gift'),short=query.get('g');if(shared){const parsed=JSON.parse(decodeShare(shared));if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))seed={...seed,mode:'gift',state:parsed};}else if(short&&/^[a-z0-9]{8}$/i.test(short)){const response=await fetch('/api/gift?id='+short.toLowerCase());if(response.ok){const parsed=await response.json();if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))seed={...seed,mode:'gift',state:parsed};}}}catch(error){console.warn('无法读取分享链接中的贺卡内容',error);}
+  try{const query=new URLSearchParams(location.search),shared=query.get('gift'),short=query.get('g');if(shared){const parsed=JSON.parse(decodeShare(shared));if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))seed={...seed,mode:'gift',state:parsed};}else if(short&&/^[a-z0-9]{8}$/i.test(short)){const response=await (window.__giftState||fetch('/api/gift?id='+short.toLowerCase()));if(response&&response.ok){const parsed=await response.json();if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))seed={...seed,mode:'gift',state:parsed};}}}catch(error){console.warn('无法读取分享链接中的贺卡内容',error);}
   const gift=seed.mode==='gift',storageKey='winter-letter:'+String(seed.draftId||'winter-letter-v6').slice(0,100);
+  if(gift&&!Object.keys(artData.layouts).length){try{const cover=C.normalize(seed.state).cover,response=await fetch(new URL('gift-art/'+encodeURIComponent(cover)+'.json',location.href).href);if(response.ok)artData=await response.json();}catch(error){console.warn('无法加载贺卡素材',error);}}
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width: 767px)');
   let state=C.normalize(seed.state),scene='tree',cardOpen=false,viewing=gift,editorOpen=false,saveTimer,toastTimer,undoAction;
   let storageProblem=false,artKey='',artPointer={x:0,y:0,tx:0,ty:0};
@@ -95,7 +96,7 @@
   function saveHTML(mode){try{const result=download(new Blob([exportHTML(mode)],{type:'text/html;charset=utf-8'}),filename(mode==='gift'?'圣诞来信':'圣诞来信-可编辑','html'));notice(result.message);}catch{notice('保存失败，请重试');}}
   function shareState(){const full=C.normalize(state),out={};for(const[key,value]of Object.entries(full)){if(key==='treeLooks'||Object.is(value,C.defaults[key]))continue;out[key]=value;}return out;}
   function shareURL(){return location.origin+location.pathname+'?gift='+encodeShare(JSON.stringify(shareState()));}
-  async function shortShareURL(){try{const response=await fetch('/api/gift',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(shareState())});if(!response.ok)return'';const data=await response.json();return typeof data.id==='string'&&/^[a-z0-9]{8}$/.test(data.id)?location.origin+location.pathname+'?g='+data.id:'';}catch{return'';}}
+  async function shortShareURL(){try{const response=await fetch('/api/gift',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(shareState())});if(!response.ok)return'';const data=await response.json();return typeof data.id==='string'&&/^[a-z0-9]{8}$/.test(data.id)?new URL('gift.html',location.href).href+'?g='+data.id:'';}catch{return'';}}
   async function copyShareLink(){
     $('save-menu').hidePopover();
     if(location.protocol==='file:'){notice('本地文件打开无法生成分享链接，请部署到网站后再分享');return;}
@@ -132,7 +133,7 @@
   mobile.addEventListener('change',()=>{hinge.x=cardOpen?Math.PI:0;hinge.v=0;applyBook();tree.resize();resizeCard();});reduced.addEventListener('change',()=>{if(reduced.matches){tree.paused=true;if(tree.started)tree.seek(12);hinge.x=cardOpen?Math.PI:0;hinge.v=0;}});
   window.addEventListener('beforeunload',()=>{if(!gift)try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{}});
   document.body.classList.toggle('gift-mode',gift);if(gift){$('share-btn').hidden=true;$('gift-btn').hidden=true;$('draft-btn').hidden=true;$('export-style-btn').hidden=true;document.querySelector('.menu-file').hidden=true;}
-  fillFields();setScene('tree');setCardOpen(false,true);if(gift)setViewing(true);$('save-status').textContent=storageProblem?'请下载可编辑副本':'已保存在本机';progress(0);requestAnimationFrame(frame);
+  fillFields();setScene('tree');setCardOpen(false,true);if(gift)setViewing(true);document.documentElement.classList.remove('gift-boot');$('save-status').textContent=storageProblem?'请下载可编辑副本':'已保存在本机';progress(0);requestAnimationFrame(frame);
   if(!gift)tree.start(true);
   syncSound();startMusic();
   Object.defineProperty(window,'WinterLetter',{value:{getState:()=>structuredClone(state),exportHTML,shareURL,getStats:()=>({scene,editorOpen,open:cardOpen,viewing,giftFlow:giftFlow?.getStats(),paused:tree.paused,elapsed:tree.elapsed,save:fileSave.getStats(),music:{enabled:state.music,playing:!!music&&!music.paused,currentTime:music?.currentTime||0,src:music?.currentSrc||''},viewport:viewport.getStats(),storageProblem,pointCount:tree.points.length,treeRender:tree.getStats?.()||{renderer:'Canvas2D'},cardRender:cardHost?.getStats()}),seek:(t,clock)=>tree.seek(t,clock)},writable:false});

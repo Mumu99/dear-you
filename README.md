@@ -24,7 +24,7 @@ A customizable Christmas card and WebGL particle tree, made to keep and share.
 
 这是一个纯静态网站，部署后使用电脑或手机浏览器访问你的网站地址即可，无需账号、后端或数据库。
 
-**直接部署**：[下载历史网页部署包](https://github.com/SteinaGate/dear-you/raw/refs/heads/main/downloads/DearYou-website.zip)，解压后将里面的 index.html、tree.html、audio/ 文件夹和许可文件一起上传到静态网站空间。index.html 是完整编辑器入口，tree.html 是独立圣诞树编辑器；可以放在网站根目录或子目录中。此压缩包保留发布时的许可文件。需要按当前仓库许可构建的部署包，请使用下方源码构建步骤。
+**直接部署**：[下载历史网页部署包](https://github.com/SteinaGate/dear-you/raw/refs/heads/main/downloads/DearYou-website.zip)，解压后将里面的全部文件（index.html、gift.html、tree.html、audio/、fonts/、gift-art/ 和许可文件）一起上传到静态网站空间。index.html 是完整编辑器入口，tree.html 是独立圣诞树编辑器；可以放在网站根目录或子目录中。此压缩包保留发布时的许可文件。需要按当前仓库许可构建的部署包，请使用下方源码构建步骤。
 
 **从源码构建**：下载或克隆源码，在项目目录中运行以下命令。构建需要 Node.js 22 或更高版本，首次安装依赖需要联网。
 
@@ -33,7 +33,7 @@ npm ci
 npm run build
 ~~~
 
-把生成的 dist/ 目录里的全部文件（含 `audio/SakuraTears.mp3`）部署到静态网站空间即可，请保持 `audio/` 与 `index.html` 的相对位置不变。生产环境只需这些静态文件，不需要运行 Node.js。
+把生成的 dist/ 目录里的全部文件（含 gift.html、audio/、fonts/、gift-art/）部署到静态网站空间即可，请保持这些文件和目录与 index.html 的相对位置不变。生产环境只需这些静态文件，不需要运行 Node.js。
 
 需要生成同样的部署压缩包时，运行：
 
@@ -65,7 +65,7 @@ http://127.0.0.1:8789
 
 部署到静态网站后，在编辑器里编辑好贺卡和圣诞树，点击「保存 → 复制分享链接」，把复制到的链接发给好友即可。好友打开链接会直接进入赠送流程：拆开火漆信封、阅读贺卡，再由贺卡过渡到圣诞树，不会看到编辑与保存入口。
 
-分享内容优先通过 `/api/gift` 保存到 EdgeOne Makers Blob 存储，链接里只带一个 8 位 id（`?g=xxxxxxxx`）；接口不可用时自动回退为把内容编码在 `?gift=` 参数里。好友只读取链接中的内容，不会影响你的本机草稿。在 `http://127.0.0.1:8789` 本地预览时没有后端函数，会使用 `?gift=` 长链接，需要部署上线后重新复制短链接。
+分享内容优先通过 `/api/gift` 保存到 EdgeOne Makers Blob 存储，链接指向轻量的 `gift.html?g=8位id`；接口不可用时自动回退为把内容编码在 `?gift=` 参数里。好友只读取链接中的内容，不会影响你的本机草稿。在 `http://127.0.0.1:8789` 本地预览时没有后端函数，会使用 `?gift=` 长链接，需要部署上线后重新复制短链接。
 
 ## 保存与隐私
 
