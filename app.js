@@ -60,6 +60,7 @@
   $('pause-btn').onclick=()=>{tree.paused=!tree.paused;$('pause-btn').textContent=tree.paused?'继续':'暂停';$('pause-btn').setAttribute('aria-pressed',String(tree.paused));tree.dirty=true;};
   $('edit-btn').onclick=()=>setEditor(!editorOpen);$('editor-close').onclick=()=>{setEditor(false);$('edit-btn').focus();};
   $('preview-btn').onclick=()=>setViewing(true);$('exit-preview').onclick=()=>setViewing(false);
+  $('revisit-btn').onclick=()=>giftFlow.reopen();
   for(const b of document.querySelectorAll('button[data-scene]'))b.onclick=()=>setScene(b.dataset.scene);
   function selectTab(name,focus=false){for(const b of document.querySelectorAll('[data-tab]')){const yes=b.dataset.tab===name;b.setAttribute('aria-selected',String(yes));b.tabIndex=yes?0:-1;$('panel-'+b.dataset.tab).hidden=!yes;if(yes&&focus)b.focus();}if(name==='tree'){setScene('tree');tree.seek(12);}if(name==='card')setScene('card');}
   for(const b of document.querySelectorAll('[data-tab]')){b.onclick=()=>selectTab(b.dataset.tab);b.onkeydown=e=>{const names=['card','tree'],i=names.indexOf(b.dataset.tab);if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();selectTab(e.key==='Home'?'card':e.key==='End'?'tree':names[(i+(e.key==='ArrowRight'?1:2))%2],true);}};}
