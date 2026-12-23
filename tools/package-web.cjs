@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),{deflateRawSync}=require('node:zlib');
 const root=path.resolve(__dirname,'..'),site=path.join(root,'dist'),release=path.join(root,'release');
-const files=['index.html','tree.html','LICENSE','THIRD_PARTY_NOTICES.txt'];
+const files=['index.html','tree.html','audio/SakuraTears.mp3','LICENSE','THIRD_PARTY_NOTICES.txt'];
 const table=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
 function crc32(bytes){let n=0xffffffff;for(const b of bytes)n=table[(n^b)&255]^(n>>>8);return(n^0xffffffff)>>>0;}
 const locals=[],central=[];let offset=0;

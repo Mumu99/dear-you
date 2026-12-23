@@ -24,7 +24,7 @@ A customizable Christmas card and WebGL particle tree, made to keep and share.
 
 这是一个纯静态网站，部署后使用电脑或手机浏览器访问你的网站地址即可，无需账号、后端或数据库。
 
-**直接部署**：[下载历史网页部署包](https://github.com/SteinaGate/dear-you/raw/refs/heads/main/downloads/DearYou-website.zip)，解压后将里面的 index.html、tree.html 和许可文件上传到静态网站空间。index.html 是完整编辑器入口，tree.html 是独立圣诞树编辑器；可以放在网站根目录或子目录中。此压缩包保留发布时的许可文件。需要按当前仓库许可构建的部署包，请使用下方源码构建步骤。
+**直接部署**：[下载历史网页部署包](https://github.com/SteinaGate/dear-you/raw/refs/heads/main/downloads/DearYou-website.zip)，解压后将里面的 index.html、tree.html、audio/ 文件夹和许可文件一起上传到静态网站空间。index.html 是完整编辑器入口，tree.html 是独立圣诞树编辑器；可以放在网站根目录或子目录中。此压缩包保留发布时的许可文件。需要按当前仓库许可构建的部署包，请使用下方源码构建步骤。
 
 **从源码构建**：下载或克隆源码，在项目目录中运行以下命令。构建需要 Node.js 22 或更高版本，首次安装依赖需要联网。
 
@@ -33,7 +33,7 @@ npm ci
 npm run build
 ~~~
 
-把生成的 dist/ 目录里的文件部署到静态网站空间即可。生产环境只需这些静态文件，不需要运行 Node.js。
+把生成的 dist/ 目录里的全部文件（含 `audio/SakuraTears.mp3`）部署到静态网站空间即可，请保持 `audio/` 与 `index.html` 的相对位置不变。生产环境只需这些静态文件，不需要运行 Node.js。
 
 需要生成同样的部署压缩包时，运行：
 
@@ -73,7 +73,7 @@ http://127.0.0.1:8789
 
 分享链接使用浏览器剪贴板。HTML、PNG 和样式参数使用浏览器下载。手机浏览器可能直接下载，也可能打开文件预览，按浏览器提供的保存选项操作即可。浏览器草稿不等于永久备份，想长期保留请导出文件。
 
-音乐默认开启；如果浏览器限制自动播放，会在首次点击后开始。
+背景音乐使用 `audio/SakuraTears.mp3` 循环播放，默认开启；如果浏览器限制自动播放，会在首次点击后开始。
 
 ## 源码与检查
 

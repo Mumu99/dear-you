@@ -23,9 +23,11 @@
 .card-gl:active{cursor:grabbing}
 body[data-scene=tree]{background:#040306}
 .tree-letter{left:6.8%;top:13.6%;width:auto;max-width:none;max-height:none;overflow:visible;container-type:normal;text-align:left;pointer-events:none}
-.tree-letter h1{margin:0;padding:0;font:400 clamp(26px,3.9vw,56px)/1.2 ChristmasScript,cursive;color:#f7e4f0;text-shadow:0 0 4px #e7b4d477;white-space:nowrap}
-.tree-letter .tree-to,.tree-letter .tree-message,.tree-letter .tree-sign{display:none}
-@media(max-width:767px){.tree-letter{left:6.8%;right:auto;top:11.8%;width:auto;text-align:left}.tree-letter h1{font-size:clamp(26px,7vw,34px)}}
+.tree-letter h1{margin:0 0 14px;padding:0;font:400 clamp(26px,3.9vw,56px)/1.2 ChristmasScript,cursive;color:#f7e4f0;text-shadow:0 0 4px #e7b4d477;white-space:nowrap}
+.tree-letter .tree-to{position:relative;margin:0;max-width:30ch;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:ChristmasScript,LetterHand,"Kaiti SC","STKaiti",cursive;font-weight:400;font-size:16px;line-height:1.7;letter-spacing:.04em;color:#f0dbe9;text-shadow:0 1px 8px #040306cc}
+.tree-letter .tree-message,.tree-letter .tree-sign{display:none}
+.tree-letter .tree-to[hidden]{display:none}
+@media(max-width:767px){.tree-letter{left:6.8%;right:auto;top:11.8%;width:auto;max-height:46vh;overflow:hidden;text-align:left}.tree-letter h1{font-size:clamp(26px,7vw,34px);margin-bottom:10px}.tree-letter .tree-to{font-size:14px;max-width:24ch}}
 
 :root{--font-hand-zh:"LetterHand";--font-caveat:"LetterEnglish";--z-envelope:15;--z-gift-transition:16}
 .select-field{display:flex;align-items:center;justify-content:space-between;gap:20px;font-size:12px}.select-field select{font:inherit;min-height:40px;min-width:140px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink)}select:focus-visible{outline:2px solid #9c7791;outline-offset:3px}

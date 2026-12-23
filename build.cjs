@@ -61,4 +61,6 @@ fs.mkdirSync(site,{recursive:true});
 fs.copyFileSync(releaseFile,path.join(site,'index.html'));
 fs.copyFileSync(path.join(root,'圣诞树-独立版.html'),path.join(site,'tree.html'));
 for(const file of ['LICENSE','THIRD_PARTY_NOTICES.txt'])fs.copyFileSync(path.join(here,file),path.join(site,file));
-console.log('Built standalone website: dist/index.html and dist/tree.html');
+fs.mkdirSync(path.join(site,'audio'),{recursive:true});
+for(const file of fs.readdirSync(path.join(here,'audio')))if(file.toLowerCase().endsWith('.mp3'))fs.copyFileSync(path.join(here,'audio',file),path.join(site,'audio',file));
+console.log('Built standalone website: dist/index.html, dist/tree.html and dist/audio/');
