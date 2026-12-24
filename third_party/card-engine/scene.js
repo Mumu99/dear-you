@@ -766,6 +766,8 @@ export async function createScene(canvas, card, assets) {
   let disposed = false;
   let active = true;
   let frozen = false;
+  let frameGap = 0;
+  let lastDraw = 0;
   let paperDepth = 1;
   let updateRevision = 0;
   let rafId = 0;
@@ -899,8 +901,10 @@ export async function createScene(canvas, card, assets) {
   function frame(now) {
     if (disposed) return;
     if (!active || document.hidden) { lastT=now; rafId=requestAnimationFrame(frame); return; }
+    if (frameGap && now - lastDraw < frameGap - 2) { rafId=requestAnimationFrame(frame); return; }
     const dt = frozen ? 0 : Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
+    lastDraw = now;
     elapsed += dt;
 
     // Gentle landing greeting once the cover is on screen.
@@ -1085,6 +1089,7 @@ export async function createScene(canvas, card, assets) {
   return {
     setActive(value) { active=Boolean(value); lastT=performance.now(); },
     setPaused(value) { frozen=Boolean(value); },
+    setFrameGap(value) { frameGap=Math.max(0,Number(value)||0); },
     setDeparture(value) { departure.set(value); },
     getPresentation() { return departure.rect(); },
     resize,
@@ -1106,7 +1111,7 @@ export async function createScene(canvas, card, assets) {
       return {renderer:'WebGL2',normalMaps:1+lifted.filter(lm=>lm.material.normalMap).length,
         layerCount:lifted.length,hinge:hinge.x,bend:lastBend,elapsed,wind:{...sweepWind},
         snowCount:positions?positions.length/3:0,snowSample:positions?Array.from(positions.slice(0,12)):[],
-        departure:departure.stats(),frozen,active,paperDepth,snowMaskCoverage,pixelRatio:renderer.getPixelRatio(),mobileFraming:mobileFraming(),renderSize:{width:canvas.width,height:canvas.height},letterTexture:{width:sheetCanvas.width,height:sheetCanvas.height},anisotropy:maxAnisotropy,shadowSize:key.shadow.mapSize.x};
+        departure:departure.stats(),frozen,active,frameGap,paperDepth,snowMaskCoverage,pixelRatio:renderer.getPixelRatio(),mobileFraming:mobileFraming(),renderSize:{width:canvas.width,height:canvas.height},letterTexture:{width:sheetCanvas.width,height:sheetCanvas.height},anisotropy:maxAnisotropy,shadowSize:key.shadow.mapSize.x};
     },
     capture(width=1400,height=1960) {
       const size=renderer.getSize(new THREE.Vector2()),ratio=renderer.getPixelRatio();

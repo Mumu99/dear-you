@@ -5,7 +5,7 @@ import {createReferenceTreeDecor} from './third_party/reference-tree/tree.js';
 // shading. This class connects our editor, saved state and PNG export.
 export class Tree {
   constructor(canvas,readState,onProgress){
-    Object.assign(this,{canvas,readState,onProgress,elapsed:0,clock:0,particleClock:0,galaxyClock:0,windOffset:0,pointerWind:0,angle:0,started:false,active:true,dirty:true,last:0,frames:0});
+    Object.assign(this,{canvas,readState,onProgress,elapsed:0,clock:0,particleClock:0,galaxyClock:0,windOffset:0,pointerWind:0,angle:0,started:false,active:true,suspended:false,frameGap:15,dirty:true,last:0,frames:0});
     this.paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.engine=createUpstreamRenderer(canvas,readState());
     this.overlay=document.createElement('canvas');this.overlay.setAttribute('aria-hidden','true');
@@ -40,6 +40,6 @@ export class Tree {
   }
   render(options={}){this.engine.render(this.clock,{stage:this.started?this.elapsed:0,angle:this.angle,particleTime:this.particleClock,galaxyTime:this.galaxyClock,windOffset:this.windOffset,...options});this.drawOverlay();this.frames++;}
   draw(ctx,w,h,{elapsed=this.elapsed,clock=this.clock}={}){const before={elapsed:this.elapsed,clock:this.clock};try{this.elapsed=elapsed;this.clock=clock;this.render({width:w,height:h});ctx.drawImage(this.canvas,0,0,w,h);ctx.drawImage(this.overlay,0,0,w,h);}finally{Object.assign(this,before);this.resize();this.render();}}
-  getStats(){return {...this.engine.stats(),frames:this.frames,contextLost:!!this.contextLost};}
-  frame(now){const dt=Math.min((now-(this.last||now))/1000,.08);this.last=now;if(!document.hidden&&this.active&&!this.contextLost){if(this.started&&!this.paused){const s=this.readState();this.clock+=dt;this.particleClock+=dt*s.particleSpeed/100;this.galaxyClock+=dt*s.galaxySpeed/100;this.windOffset+=dt*(s.particleWind/100+this.pointerWind*.6);this.pointerWind*=Math.exp(-dt*3);if(this.elapsed<12){this.elapsed=Math.min(12,this.elapsed+dt*s.speed/100);this.onProgress(this.elapsed);}this.dirty=true;}if(this.dirty&&(!this.drawTime||now-this.drawTime>15)){this.render();this.drawTime=now;this.dirty=false;}}requestAnimationFrame(t=>this.frame(t));}
+  getStats(){return {...this.engine.stats(),frames:this.frames,frameGap:this.frameGap,suspended:this.suspended,contextLost:!!this.contextLost};}
+  frame(now){const dt=Math.min((now-(this.last||now))/1000,.08);this.last=now;if(!document.hidden&&this.active&&!this.contextLost&&!this.suspended){if(this.started&&!this.paused){const s=this.readState();this.clock+=dt;this.particleClock+=dt*s.particleSpeed/100;this.galaxyClock+=dt*s.galaxySpeed/100;this.windOffset+=dt*(s.particleWind/100+this.pointerWind*.6);this.pointerWind*=Math.exp(-dt*3);if(this.elapsed<12){this.elapsed=Math.min(12,this.elapsed+dt*s.speed/100);this.onProgress(this.elapsed);}this.dirty=true;}if(this.dirty&&(!this.drawTime||now-this.drawTime>this.frameGap)){this.render();this.drawTime=now;this.dirty=false;}}requestAnimationFrame(t=>this.frame(t));}
 }

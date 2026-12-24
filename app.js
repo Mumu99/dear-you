@@ -32,7 +32,7 @@
     resizeTree:()=>{tree.resize();if(!tree.started)tree.render?.();},guide:bridgeGuide,tip:()=>tree.getIntroTip?.()||bridgeGuide().point,
     color:()=>state.ribbonColor,cover:()=>artData.files[artData.layouts[state.cover]?.cover],cardRect:()=>cardHost.engine?.getPresentation(),
     cardPose:value=>{if(cardHost.engine?.setDeparture)cardHost.engine.setDeparture(value);else{const wrap=document.querySelector('.book-wrap');wrap.style.transform=value?`translate(${value.x-innerWidth/2}px,${value.y-innerHeight/2}px) scale(${value.scale}) rotate(${value.roll}rad)`:'';wrap.style.opacity=value?String(1-value.dissolve):'';}}
-  },reduced:()=>reduced.matches,onGesture:()=>{if(state.music)startMusic();},onError:error=>{notice('暂时无法显示拆封材质，可继续阅读贺卡。');console.warn(error);}});
+  },reduced:()=>reduced.matches,onGesture:()=>{if(state.music)startMusic(true);},onStage:()=>syncPerf(),onError:error=>{notice('暂时无法显示拆封材质，可继续阅读贺卡。');console.warn(error);}});
   $('pause-btn').textContent=tree.paused?'继续':'暂停';$('pause-btn').setAttribute('aria-pressed',String(tree.paused));
   function progress(t){const alpha=tree.ease((t-8.7)/1.7);$('tree-letter').style.opacity=alpha;$('tree-letter').setAttribute('aria-hidden',String(alpha===0));$('begin-btn').hidden=tree.started||viewing;}
   function notice(text,undo){clearTimeout(toastTimer);$('toast-text').textContent=text;$('toast').hidden=false;$('toast-undo').hidden=!undo;undoAction=undo;toastTimer=setTimeout(()=>{$('toast').hidden=true;undoAction=null;},undo?8000:3800);}
@@ -54,13 +54,15 @@
   for(const b of document.querySelectorAll('[data-scene-preset]'))b.onclick=()=>{state=C.applyScenePreset(state,b.dataset.scenePreset);changed();fillFields();setScene('tree');tree.seek(12);};
   function setScene(value){scene=value;document.body.dataset.scene=value;$('tree-scene').hidden=value!=='tree';$('card-scene').hidden=value!=='card';tree.active=value==='tree';cardHost?.setActive(value==='card');$('replay-btn').hidden=value!=='tree';$('pause-btn').hidden=value!=='tree';
     for(const b of document.querySelectorAll('button[data-scene]'))b.setAttribute('aria-pressed',String(b.dataset.scene===value));requestAnimationFrame(()=>{if(value==='tree')tree.resize();else resizeCard();});}
-  function setEditor(value){editorOpen=value&&!viewing;$('editor').hidden=!editorOpen;document.body.classList.toggle('editing',editorOpen);$('edit-btn').setAttribute('aria-expanded',String(editorOpen));if(editorOpen&&scene==='tree')tree.seek(12);if(!editorOpen){fieldFocus=false;document.body.classList.remove('typing');}requestAnimationFrame(()=>{tree.resize();resizeCard();});}
+  // 编辑面板打开或阅读态时降低背景渲染帧率，键盘弹出时暂停被遮挡的圣诞树绘制。
+  function syncPerf(){const typing=document.body.classList.contains('typing'),reading=giftFlow?.stage==='reading';tree.suspended=typing;tree.frameGap=editorOpen?32:15;cardHost?.setFrameGap(editorOpen||reading?32:0);}
+  function setEditor(value){editorOpen=value&&!viewing;$('editor').hidden=!editorOpen;document.body.classList.toggle('editing',editorOpen);$('edit-btn').setAttribute('aria-expanded',String(editorOpen));if(editorOpen&&scene==='tree')tree.seek(12);if(!editorOpen){fieldFocus=false;document.body.classList.remove('typing');}syncPerf();requestAnimationFrame(()=>{tree.resize();resizeCard();});}
   let fieldFocus=false,focusBaseline=0,fieldRevealTimer;
   const fieldSelector='input:not([type=color]):not([type=range]):not([type=checkbox]),textarea';
   function revealField(el){const panel=el.closest?.('.editor-panels');if(!panel||!mobile.matches)return;const field=el.closest('.field')||el,r=field.getBoundingClientRect(),box=panel.getBoundingClientRect(),pad=10;if(r.top<box.top+pad)panel.scrollTop=Math.max(0,panel.scrollTop-(box.top+pad-r.top));else if(r.bottom>box.bottom-pad)panel.scrollTop+=r.bottom-box.bottom+pad;}
-  function updateTyping(){const el=document.activeElement,vv=window.visualViewport,visible=Math.min(window.innerHeight,vv?.height||window.innerHeight),open=fieldFocus&&editorOpen&&mobile.matches&&focusBaseline-visible>80;document.body.classList.toggle('typing',open);if(open&&el&&el.matches(fieldSelector)){revealField(el);cancelAnimationFrame(fieldRevealTimer);fieldRevealTimer=requestAnimationFrame(()=>revealField(el));clearTimeout(updateTyping.timer);updateTyping.timer=setTimeout(()=>{if(document.body.classList.contains('typing')&&el===document.activeElement)revealField(el);},320);}}
+  function updateTyping(){const el=document.activeElement,vv=window.visualViewport,visible=Math.min(window.innerHeight,vv?.height||window.innerHeight),open=fieldFocus&&editorOpen&&mobile.matches&&focusBaseline-visible>80;document.body.classList.toggle('typing',open);syncPerf();if(open&&el&&el.matches(fieldSelector)){revealField(el);cancelAnimationFrame(fieldRevealTimer);fieldRevealTimer=requestAnimationFrame(()=>revealField(el));clearTimeout(updateTyping.timer);updateTyping.timer=setTimeout(()=>{if(document.body.classList.contains('typing')&&el===document.activeElement)revealField(el);},320);}}
   $('editor').addEventListener('focusin',e=>{if(!e.target.matches(fieldSelector))return;if(!fieldFocus){fieldFocus=true;focusBaseline=Math.max(window.innerHeight,window.visualViewport?.height||0);}updateTyping();});
-  $('editor').addEventListener('focusout',()=>{setTimeout(()=>{const el=document.activeElement;if($('editor').contains(el)&&el.matches(fieldSelector))return;fieldFocus=false;document.body.classList.remove('typing');},100);});
+  $('editor').addEventListener('focusout',()=>{setTimeout(()=>{const el=document.activeElement;if($('editor').contains(el)&&el.matches(fieldSelector))return;fieldFocus=false;document.body.classList.remove('typing');syncPerf();},100);});
   const onTypingViewport=()=>{if(!fieldFocus)return;viewport.update();updateTyping();};
   window.addEventListener('resize',onTypingViewport);window.visualViewport?.addEventListener('resize',onTypingViewport);
   const clearScreen=new WinterGL.ClearScreen(()=>{setEditor(false);if($('save-menu').matches(':popover-open'))$('save-menu').hidePopover();});
@@ -135,10 +137,13 @@
     button.textContent='正在保存';const result=await fileSave.image(c,filename(scene==='tree'?'圣诞树':'圣诞贺卡','png'));notice(result.message);$('save-menu').hidePopover();
   }catch(err){notice(fileSave.errorMessage(err));}finally{button.disabled=false;button.innerHTML='保存图片 <span>'+fileSave.imageLabel()+'</span>';tree.dirty=true;}}
   $('png-btn').onclick=savePNG;
-  let music,musicVersion=0;
+  let music,musicVersion=0,audioUnlocked=false;
   function syncSound(){const active=!!music&&!music.paused,button=$('sound-btn');button.textContent=state.music?'静音':'声音';button.setAttribute('aria-pressed',String(state.music));button.dataset.playback=active?'playing':state.music?'waiting':'muted';button.title=active?'关闭背景音乐':state.music?'音乐已开启，首次点击页面后播放；点此关闭':'开启背景音乐';}
   function rememberMusic(){try{localStorage.setItem(musicChoiceKey,state.music?'on':'off');}catch{}}
-  async function startMusic(fromGesture=false){if(!state.music||document.hidden)return;const version=musicVersion;if(!music){music=new Audio('audio/SakuraTears.mp3');music.loop=true;music.preload='auto';music.volume=.6;music.addEventListener('play',syncSound);music.addEventListener('pause',syncSound);music.addEventListener('error',()=>{syncSound();if(fromGesture)notice('暂时无法播放背景音乐，请确认网络与音频文件');});}if(!music.paused)return;try{await music.play();}catch{if(version===musicVersion&&fromGesture)notice('背景音乐暂时无法播放，可再次点击页面重试');syncSound();return;}if(version!==musicVersion||!state.music||document.hidden){music.pause();return;}syncSound();}
+  async function startMusic(fromGesture=false){if(!state.music||document.hidden)return;const version=musicVersion;if(fromGesture)audioUnlocked=true;
+    // 首次用户交互前不创建/下载背景音乐，避免 7MB 音频与页面首屏争抢带宽。
+    if(!audioUnlocked)return;
+    if(!music){music=new Audio('audio/SakuraTears.mp3');music.loop=true;music.preload='auto';music.volume=.6;music.addEventListener('play',syncSound);music.addEventListener('pause',syncSound);music.addEventListener('error',()=>{syncSound();if(fromGesture)notice('暂时无法播放背景音乐，请确认网络与音频文件');});}if(!music.paused)return;try{await music.play();}catch{if(version===musicVersion&&fromGesture)notice('背景音乐暂时无法播放，可再次点击页面重试');syncSound();return;}if(version!==musicVersion||!state.music||document.hidden){music.pause();return;}syncSound();}
   function stopMusic(){musicVersion++;if(music&&!music.paused)music.pause();syncSound();}
   $('sound-btn').onclick=()=>{state.music=!state.music;rememberMusic();fillFields();saveSoon();if(state.music)startMusic(true);else stopMusic();syncSound();};
   document.addEventListener('click',event=>{if(!event.target.closest?.('#sound-btn,[data-field="music"]')&&state.music)startMusic(true);},{capture:true});

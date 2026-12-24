@@ -6,7 +6,7 @@ export class CardHost {
   constructor(canvas,readState,artData,onFlip,onFailure){
     this.canvas=canvas;this.stage=canvas.parentElement;this.readState=readState;
     this.artData=artData;this.onFlip=onFlip;this.onFailure=onFailure;
-    this.active=false;this.open=false;this.pending=false;this.failed=new Set();
+    this.active=false;this.open=false;this.pending=false;this.failed=new Set();this.frameGap=0;
     canvas.addEventListener('pointermove',e=>{
       if(!this.engine)return;
       const now=performance.now(),last=this.pointer||{x:e.clientX,y:e.clientY,t:now-16};
@@ -40,7 +40,7 @@ export class CardHost {
         this.engine?.dispose();this.engine=null;this.key=null;
         const engine=await createScene(this.canvas,{...this.readState()},{layout,files:this.artData.files,manifest:{entries:layout.materials},bakedPrefix:'/assets/cards/'+key+'/baked/',titleColor:key==='gift-atelier'?'#f5e3c1':'#355347'});
         this.engine=engine;this.key=key;this.textKey='';
-        engine.setOpen(this.open,true);engine.setPaperDepth(this.readState().paperDepth);engine.setActive(this.active);
+        engine.setOpen(this.open,true);engine.setPaperDepth(this.readState().paperDepth);engine.setFrameGap?.(this.frameGap);engine.setActive(this.active);
         if(key===this.wanted)this.stage.classList.add('gl-ready');
       }
       this.update();
@@ -48,6 +48,7 @@ export class CardHost {
     finally{this.pending=false;}
   }
   setActive(value){this.active=value;this.engine?.setActive(value);if(value)this.update();}
+  setFrameGap(value){this.frameGap=Math.max(0,Number(value)||0);this.engine?.setFrameGap?.(this.frameGap);}
   setOpen(value,instant=false){this.open=value;this.engine?.setOpen(value,instant);}
   resize(){this.engine?.resize();}
   get ready(){return Boolean(this.engine&&this.key===this.wanted&&this.stage.classList.contains('gl-ready'));}
