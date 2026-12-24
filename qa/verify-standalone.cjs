@@ -6,7 +6,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function matching(ext){return fs.readdirSync(downloads).filter(name=>name.endsWith(ext));}
 async function waitDownload(ext,before){const end=Date.now()+20000;while(Date.now()<end){const added=matching(ext).filter(name=>!before.includes(name));if(added.length)return path.join(downloads,added[0]);await sleep(100);}throw Error('No completed '+ext+' download');}
 (async()=>{
- const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;const file=({'/greetings/':'index.html','/greetings/index.html':'index.html','/greetings/tree.html':'tree.html'})[pathname];if(!file){res.writeHead(404);res.end();return;}res.setHeader('Content-Type','text/html;charset=utf-8');res.end(fs.readFileSync(path.join(root,'dist',file)));});
+ const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;let rel=pathname.startsWith('/greetings/')?pathname.slice('/greetings/'.length):'';if(!rel||rel.endsWith('/'))rel+='index.html';if(!/^(?:[\w-]+\.html|fonts\/[\w-]+\.ttf|gift-art\/[\w-]+\.json)$/.test(rel)){res.writeHead(404);res.end();return;}const types={'.html':'text/html;charset=utf-8','.json':'application/json;charset=utf-8','.ttf':'font/ttf'};res.setHeader('Content-Type',types[path.extname(rel)]||'application/octet-stream');res.end(fs.readFileSync(path.join(root,'dist',rel)));});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port,b=await launch({allowFile:true});let p;
  try{
   await b.browser.send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads,eventsEnabled:true});

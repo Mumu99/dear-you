@@ -49,6 +49,10 @@ seed.state={...seed.state,...require('./presets/display.json'),music:true};
 seed.musicPreference=true;
 const releaseHTML=html.replace(dataPattern,(_,start,data,end)=>start+safe(seed)+end);
 const giftReleaseHTML=giftHtml.replace(dataPattern,(_,start,data,end)=>start+safe(seed)+end);
+const metaFiles={};for(const id of Object.keys(arts)){const cover=arts[id].cover;metaFiles[cover]=artFiles[cover];}
+const artMeta={layouts:arts,files:metaFiles};
+const siteHtml=fs.readFileSync(path.join(here,'template.html'),'utf8').replace('<!-- INLINE_SCENE_CONTROLS -->',()=>sceneControls).replace('/* INLINE_STYLE */',()=>giftCss).replace('/* INLINE_CORE */',()=>core).replace('/* INLINE_SCENE */',()=>scene).replace('/* INLINE_GPU */',()=>gpu.replace(/<\/script/gi,'<\\/script')).replace('/* INLINE_APP */',()=>app).replace('"INLINE_NOTICES"',()=>safe(notices)).replace('"INLINE_ART"',()=>safe(artMeta));
+const siteReleaseHTML=siteHtml.replace(dataPattern,(_,start,data,end)=>start+safe(seed)+end);
 fs.writeFileSync(releaseFile, authored(releaseHTML));
 fs.writeFileSync(path.join(here, 'index.html'), authored(releaseHTML));
 console.log(`Built 冬日来信.html: ${(Buffer.byteLength(html) / 1024).toFixed(1)} KB`);
@@ -61,7 +65,7 @@ console.log(`Built 圣诞树-独立版.html: ${(Buffer.byteLength(treeHTML)/1024
 
 const site = path.join(here, 'dist');
 fs.mkdirSync(site,{recursive:true});
-fs.copyFileSync(releaseFile,path.join(site,'index.html'));
+fs.writeFileSync(path.join(site,'index.html'),authored(siteReleaseHTML));
 fs.copyFileSync(path.join(root,'圣诞树-独立版.html'),path.join(site,'tree.html'));
 for(const file of ['LICENSE','THIRD_PARTY_NOTICES.txt'])fs.copyFileSync(path.join(here,file),path.join(site,file));
 fs.mkdirSync(path.join(site,'audio'),{recursive:true});
@@ -71,4 +75,4 @@ fs.mkdirSync(path.join(site,'fonts'),{recursive:true});
 for(const file of ['PinyonScript-Regular.ttf','LongCang-Regular.ttf'])fs.copyFileSync(path.join(here,'third_party/fonts',file),path.join(site,'fonts',file));
 fs.mkdirSync(path.join(site,'gift-art'),{recursive:true});
 for(const id of Object.keys(arts)){const files={};for(const [key,value] of Object.entries(artFiles))if(key.startsWith('/assets/cards/'+id+'/'))files[key]=value;fs.writeFileSync(path.join(site,'gift-art',id+'.json'),JSON.stringify({layouts:{[id]:arts[id]},files}));}
-console.log(`Built standalone website: dist/index.html, dist/gift.html (${(Buffer.byteLength(giftReleaseHTML)/1024).toFixed(1)} KB), dist/tree.html, dist/audio/, dist/fonts/ and dist/gift-art/`);
+console.log(`Built standalone website: dist/index.html (${(Buffer.byteLength(siteReleaseHTML)/1024).toFixed(1)} KB), dist/gift.html (${(Buffer.byteLength(giftReleaseHTML)/1024).toFixed(1)} KB), dist/tree.html, dist/audio/, dist/fonts/ and dist/gift-art/`);

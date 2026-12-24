@@ -83,7 +83,7 @@ let eye=[distance*cp*cy,distance*cp*sy,targetZ+distance*sp];let f=[-cp*cy,-cp*sy
 let up=[right[1]*f[2]-right[2]*f[1],right[2]*f[0]-right[0]*f[2],right[0]*f[1]-right[1]*f[0]];
 let dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];let V=[...right,-dot(right,eye),...up,-dot(up,eye),...f.map(x=>-x),dot(f,eye),0,0,0,1];let s=1/Math.tan(47*Math.PI/360),near=.1,far=180;let P=[s/aspect,0,0,0,0,s,0,0,0,0,(far+near)/(near-far),2*near*far/(near-far),0,0,-1,0];let M=mul(P,V),T=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)T[j*4+i]=M[i*4+j];return T;}
 function setup(){
- gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,premultipliedAlpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+ gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,premultipliedAlpha:false,powerPreference:'high-performance'});
  if(!gl)throw new Error('此浏览器或设备不支持 WebGL 2。请尝试更新浏览器或开启硬件加速。');
  // Retain original ModernGL particle and ribbon emission logic.
  prog=makeProgram($('PARTICLE_VS').textContent,$('PARTICLE_FS').textContent);
@@ -106,9 +106,9 @@ function setup(){
  gl.useProgram(composeProg);i1(composeProg,'u_scene',0);i1(composeProg,'u_bloom',1);
  buildQuality(); resize();
 }
-function buildQuality(){const density=1;const scale=density*(quality==='low'?(mobile?.34:.47):quality==='high'?(mobile?.80:1.30):(mobile?.57:.90));qualityScale=scale;let t=performance.now();status.textContent='生成粒子中…';rawData=buildParticles(scale);const data=applyStyle(rawData);particleCount=data.length/10;gl.bindBuffer(gl.ARRAY_BUFFER,particleVBO);gl.bufferData(gl.ARRAY_BUFFER,rawData.byteLength,gl.DYNAMIC_DRAW);gl.bufferSubData(gl.ARRAY_BUFFER,0,data);gl.useProgram(prog);f1(prog,'u_density_normalizer',1/scale);status.textContent=`${particleCount.toLocaleString()} 粒子 · ${Math.round(performance.now()-t)} ms`;}
+function buildQuality(){const density=1;const scale=density*(quality==='low'?(mobile?.34:.47):quality==='high'?(mobile?.80:1.30):(mobile?.57:.90));qualityScale=scale;let t=performance.now();status.textContent='生成粒子中…';rawData=buildParticles(scale);const data=applyStyle(rawData);particleCount=data.length/10;gl.bindBuffer(gl.ARRAY_BUFFER,particleVBO);gl.bufferData(gl.ARRAY_BUFFER,rawData.byteLength,gl.DYNAMIC_DRAW);gl.bufferSubData(gl.ARRAY_BUFFER,0,data);styledKey=applyKey();gl.useProgram(prog);f1(prog,'u_density_normalizer',1/scale);status.textContent=`${particleCount.toLocaleString()} 粒子 · ${Math.round(performance.now()-t)} ms`;}
 function sizeTo(w,h){w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));if(w===renderW&&h===renderH)return;canvas.width=w;canvas.height=h;renderW=w;renderH=h;targets(w,h);}
-function resize(){const rect=canvas.getBoundingClientRect(),dpr=Math.min(Math.max(devicePixelRatio||1,2),2.5),cap=3840,scale=Math.min(1,cap/Math.max(rect.width*dpr,rect.height*dpr));sizeTo(rect.width*dpr*scale,rect.height*dpr*scale);}
+function resize(){const rect=canvas.getBoundingClientRect(),dpr=Math.min(Math.max(devicePixelRatio||1,1),2),cap=3840,area=Math.max(1,rect.width*rect.height),scale=Math.min(1,cap/Math.max(rect.width*dpr,rect.height*dpr),Math.sqrt(2.6e6/(area*dpr*dpr)));sizeTo(rect.width*dpr*scale,rect.height*dpr*scale);}
 
 let bodyPoints=0;
 let nativeTreeRaw,nativeTreeKey='',particleCapacity=0;
@@ -116,15 +116,18 @@ let snowCount=0,groundSnowCount=0,snowSamples=[];
 function rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);}
 function tint(hex,base){const rgb=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const a=rgb(hex),b=rgb(base);return a.map((v,i)=>Math.pow(v/Math.max(1,b[i]),1.7));}
 function topTint(){return tint(style.topperColor,'#ffe7a5');}
+let styledBuffer=null,styledKey='';
+const applyKey=()=>JSON.stringify([style.treeModel,style.bodyColor,style.light,style.ribbonColor,style.brightness,style.pointSize,style.ribbon,style.ribbonGlow,style.topperSize,style.topper,style.snow,style.particleMode,style.particleColor,style.particleSize,style.particleOpacity,style.particleDepth,style.galaxyVisible,style.galaxyDensity,style.galaxyColor,style.groundMode,style.treeModel==='ribbon'?nativeTreeKey:'']);
 function applyStyle(raw){
- const out=new Float32Array(raw.length+(nativeTreeRaw?.length||0)),body=tint(style.bodyColor,'#f5e8f3'),light=tint(style.light,'#e8b6d3'),line=tint(style.ribbonColor,'#eeb9d5'),groundColor=rgb(style.galaxyColor),snowColor=rgb(style.particleColor);bodyPoints=0;snowCount=0;groundSnowCount=0;snowSamples=[];let cursor=0;
- for(let source=0;source<raw.length;source+=10){const originalKind=Math.round(raw[source+8]),air=[4,5,12,14].includes(originalKind),ground=[0,6,7,13].includes(originalKind)||(originalKind===10&&raw[source+2]<.5),random=Math.sin(raw[source+7]*172.31)*.5+.5;
-  const oldTree=[1,2,3,8,10,11].includes(originalKind)&&raw[source+2]>.5;
+ const needed=raw.length+(nativeTreeRaw?.length||0);if(!styledBuffer||styledBuffer.length<needed)styledBuffer=new Float32Array(needed);const out=styledBuffer,body=tint(style.bodyColor,'#f5e8f3'),light=tint(style.light,'#e8b6d3'),line=tint(style.ribbonColor,'#eeb9d5'),groundColor=rgb(style.galaxyColor),snowColor=rgb(style.particleColor);bodyPoints=0;snowCount=0;groundSnowCount=0;snowSamples=[];let cursor=0;
+ for(let source=0;source<raw.length;source+=10){const originalKind=Math.round(raw[source+8]),air=originalKind===4||originalKind===5||originalKind===12||originalKind===14,ground=originalKind===0||originalKind===6||originalKind===7||originalKind===13||(originalKind===10&&raw[source+2]<.5);
+  const oldTree=(originalKind===1||originalKind===2||originalKind===3||originalKind===8||originalKind===10||originalKind===11)&&raw[source+2]>.5;
   if(oldTree||(originalKind===9&&(style.treeModel==='ribbon'||style.topper!=='heart')))continue;
+  const random=air||ground?Math.sin(raw[source+7]*172.31)*.5+.5:0;
   if(air&&random>style.snow/100)continue;
   if(ground&&(!style.galaxyVisible||random>style.galaxyDensity/100))continue;
-  const i=cursor;out.set(raw.subarray(source,source+10),i);cursor+=10;
-  const kind=originalKind,treePart=[1,2,3,8,10,11].includes(kind)&&out[i+2]>.5;
+  const i=cursor;for(let k=0;k<10;k++)out[i+k]=raw[source+k];cursor+=10;
+  const kind=originalKind,treePart=(kind===1||kind===2||kind===3||kind===8||kind===10||kind===11)&&out[i+2]>.5;
   if(treePart){bodyPoints++;const c=kind===2?line:kind===10||kind===11?light:body;for(let k=0;k<3;k++)out[i+3+k]*=c[k]*style.brightness/100;out[i+6]*=style.pointSize/72;}
   if(kind===2)for(let k=0;k<3;k++)out[i+3+k]*=style.ribbon?style.ribbonGlow/75:0;
   if(kind===9)out[i+6]*=style.topperSize/95;
@@ -139,7 +142,7 @@ function applyStyle(raw){
    snowCount++;if(snowSamples.length<8)snowSamples.push({x:out[i],y:out[i+1],z:out[i+2],phase:out[i+7],speed:out[i+9],size:out[i+6],kind:snowKind});
   }
  }
- if(style.treeModel==='ribbon'&&nativeTreeRaw)for(let source=0;source<nativeTreeRaw.length;source+=10){const i=cursor;out.set(nativeTreeRaw.subarray(source,source+10),i);cursor+=10;const kind=Math.round(out[i+8]);if(kind===9){out[i+6]*=style.topperSize/95;continue;}bodyPoints++;const tone=kind===2?line:kind===10||kind===11?light:body;for(let k=0;k<3;k++)out[i+3+k]*=tone[k]*style.brightness/100;out[i+6]*=style.pointSize/72;if(kind===2)for(let k=0;k<3;k++)out[i+3+k]*=style.ribbon?style.ribbonGlow/75:0;}
+ if(style.treeModel==='ribbon'&&nativeTreeRaw)for(let source=0;source<nativeTreeRaw.length;source+=10){const i=cursor;for(let k=0;k<10;k++)out[i+k]=nativeTreeRaw[source+k];cursor+=10;const kind=Math.round(out[i+8]);if(kind===9){out[i+6]*=style.topperSize/95;continue;}bodyPoints++;const tone=kind===2?line:kind===10||kind===11?light:body;for(let k=0;k<3;k++)out[i+3+k]*=tone[k]*style.brightness/100;out[i+6]*=style.pointSize/72;if(kind===2)for(let k=0;k<3;k++)out[i+3+k]*=style.ribbon?style.ribbonGlow/75:0;}
  return out.subarray(0,cursor);
 }
 const sourceWidth=ribbonWidth;
@@ -150,13 +153,13 @@ function update(next){
  style={...next};referenceTree?.update(style);
  const key=JSON.stringify([style.shape,style.ornaments,style.ribbonLoops,style.ribbonWidth]);
  if(style.treeModel==='ribbon'&&key!==nativeTreeKey){nativeTreeKey=key;TURNS=style.ribbonLoops;rebuildArc();const generated=buildParticles(qualityScale*(.45+style.ornaments/80)),kept=[];for(let i=0;i<generated.length;i+=10){const kind=Math.round(generated[i+8]);if(kind===9||([1,2,3,8,10,11].includes(kind)&&generated[i+2]>.5))for(let j=0;j<10;j++)kept.push(generated[i+j]);}nativeTreeRaw=new Float32Array(kept);const ribbon=buildRibbon();gl.bindBuffer(gl.ARRAY_BUFFER,ribbonVBO);gl.bufferData(gl.ARRAY_BUFFER,ribbon.v,gl.STATIC_DRAW);}
- if(rawData){const data=applyStyle(rawData);particleCount=data.length/10;gl.bindBuffer(gl.ARRAY_BUFFER,particleVBO);if(data.byteLength>particleCapacity){particleCapacity=Math.max(rawData.byteLength,data.byteLength);gl.bufferData(gl.ARRAY_BUFFER,particleCapacity,gl.DYNAMIC_DRAW);}gl.bufferSubData(gl.ARRAY_BUFFER,0,data);}
+ if(rawData&&applyKey()!==styledKey){styledKey=applyKey();const data=applyStyle(rawData);particleCount=data.length/10;gl.bindBuffer(gl.ARRAY_BUFFER,particleVBO);if(data.byteLength>particleCapacity){particleCapacity=Math.max(rawData.byteLength,data.byteLength);gl.bufferData(gl.ARRAY_BUFFER,particleCapacity,gl.DYNAMIC_DRAW);}gl.bufferSubData(gl.ARRAY_BUFFER,0,data);}
 }
 function currentSnowSamples(){return snowSamples.map(p=>{const z=((p.z-particleTime*p.speed+47)%40+40)%40-7,x=((p.x+Math.sin(particleTime*.39+p.phase)*.4+windOffset*(.65+(p.phase%1)*.55)+45)%90+90)%90-45,y=5+(p.y-5)*style.particleDepth/100,a=yaw+Math.PI/2,q=project(x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a),z);return {...p,worldZ:z,screenX:q.x,screenY:q.y,screenScale:q.scale};});}
 function project(x,y,z){const m=lastMVP||matrix(renderW/renderH),w=m[3]*x+m[7]*y+m[11]*z+m[15];return {x:(1+(m[0]*x+m[4]*y+m[8]*z+m[12])/w)*renderW/2,y:(1-(m[1]*x+m[5]*y+m[9]*z+m[13])/w)*renderH/2,scale:renderH*.5/Math.tan(47*Math.PI/360)/w};}
 function dispose(){referenceTree?.dispose();dropTarget(mainTarget);dropTarget(bloomA);dropTarget(bloomB);for(const buffer of [particleVBO,ribbonVBO,ribbonEBO,quadVBO])gl.deleteBuffer(buffer);for(const p of [prog,ribbonProg,extractProg,blurProg,composeProg])gl.deleteProgram(p);for(const vao of [particleVAO,ribbonVAO,quadVAO])gl.deleteVertexArray(vao);}
 
-function render(time,options={}){elapsed=time;particleTime=options.particleTime??time;galaxyTime=options.galaxyTime??time;windOffset=options.windOffset??0;stage=options.stage??12;yaw=-Math.PI/2+(options.angle||0)+(style.rotate?time*.065:0);if(options.width)sizeTo(options.width,options.height);else resize();const sampleScale=renderH/Math.max(1,canvas.clientHeight||renderH);bloomStrength=.44*style.glow/65;exposure=.90;  let mvp=matrix(renderW/renderH);for(let i=0;i<16;i+=4)mvp[i]+=.03*mvp[i+3];lastMVP=mvp;let ps=renderH*.5/Math.tan(47*Math.PI/360);
+function render(time,options={}){elapsed=time;particleTime=options.particleTime??time;galaxyTime=options.galaxyTime??time;windOffset=options.windOffset??0;stage=options.stage??12;yaw=-Math.PI/2+(options.angle||0)+(style.rotate?time*.065:0);if(options.width)sizeTo(options.width,options.height);const sampleScale=renderH/Math.max(1,canvas.clientHeight||renderH);bloomStrength=.44*style.glow/65;exposure=.90;  let mvp=matrix(renderW/renderH);for(let i=0;i<16;i+=4)mvp[i]+=.03*mvp[i+3];lastMVP=mvp;let ps=renderH*.5/Math.tan(47*Math.PI/360);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);bind(mainTarget);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
   gl.useProgram(prog);gl.uniformMatrix4fv(uniform(prog,'u_mvp'),false,mvp);f1(prog,'u_time',elapsed);f1(prog,'u_pixel_scale',ps);f1(prog,'u_particle_time',particleTime);f1(prog,'u_galaxy_time',galaxyTime);f1(prog,'u_wind_offset',windOffset);f1(prog,'u_snow_view_angle',yaw+Math.PI/2);f1(prog,'u_particle_depth',style.particleDepth/100);f1(prog,'u_stage',stage);f1(prog,'u_tree_scale',style.treeScale/100);f1(prog,'u_sample_scale',sampleScale);f1(prog,'u_topper',style.topper==='none'?0:style.topper==='heart'?2:1);f1(prog,'u_topglow',style.topperGlow/65);gl.uniform3fv(uniform(prog,'u_top_tint'),topTint());gl.bindVertexArray(particleVAO);gl.drawArrays(gl.POINTS,0,particleCount);
   if(style.treeModel==='ribbon'){  gl.useProgram(ribbonProg);gl.uniformMatrix4fv(uniform(ribbonProg,'u_mvp'),false,mvp);f1(ribbonProg,'u_time',elapsed);f1(ribbonProg,'u_stage',stage);f1(ribbonProg,'u_tree_scale',style.treeScale/100);f1(ribbonProg,'u_ribbon_gain',style.ribbon?style.ribbonGlow/75:0);gl.uniform3fv(uniform(ribbonProg,'u_ribbon_tint'),tint(style.ribbonColor,'#eeb9d5'));gl.bindVertexArray(ribbonVAO);gl.drawElements(gl.TRIANGLES,ribbonCount,gl.UNSIGNED_SHORT,0);}else referenceTree.draw({mvp,pixelScale:ps,pixelDensity:sampleScale,time:elapsed,stage,style,yaw});

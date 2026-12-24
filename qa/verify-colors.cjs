@@ -5,7 +5,7 @@ const checks=[],errors=[],sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const routes={'/full':path.join(root,'dist/index.html'),'/tree':path.join(root,'dist/tree.html')};
 if(process.argv.includes('--legacy')){const delivery=path.resolve(root,'../../成品/冬日来信');routes['/legacy']=path.join(delivery,'冬日来信.html');routes['/legacy-tree']=path.join(delivery,'圣诞树-独立版.html');}
 (async()=>{
- const server=http.createServer((req,res)=>{if(!routes[req.url]){res.writeHead(404);res.end();return;}res.setHeader('Content-Type','text/html;charset=utf-8');res.end(fs.readFileSync(routes[req.url]));});
+ const server=http.createServer((req,res)=>{if(routes[req.url]){res.setHeader('Content-Type','text/html;charset=utf-8');res.end(fs.readFileSync(routes[req.url]));return;}const rel=req.url.replace(/^\/+/,'');if(/^(?:fonts\/[\w-]+\.ttf|gift-art\/[\w-]+\.json)$/.test(rel)){res.setHeader('Content-Type',rel.endsWith('.ttf')?'font/ttf':'application/json;charset=utf-8');res.end(fs.readFileSync(path.join(root,'dist',rel)));return;}res.writeHead(404);res.end();});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port,browser=await launch({allowFile:true});let page,downloaded;
  const downloads=fs.mkdtempSync(path.join(out,'downloads-'));
  try{

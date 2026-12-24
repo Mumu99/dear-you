@@ -240,16 +240,13 @@ export async function createScene(canvas, card, assets) {
     canvas,
     antialias: true,
     alpha: true,
-    preserveDrawingBuffer: true,
     powerPreference: "high-performance",
   });
   const mobileScreen=matchMedia('(max-width:767px)');
   // The phone reader has its own reserved stage. Keep the envelope/bridge's
   // original full-screen composition, including during a mobile preview.
   const mobileFraming=()=>mobileScreen.matches&&!document.body.classList.contains('gift-running');
-  // Native 3x sampling on phones avoids upscaling the card on dense screens.
-  // The existing 4096px edge limit still bounds the drawing buffer.
-  function qualityRatio(w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight){return Math.min(Math.max(2,window.devicePixelRatio||1),mobileScreen.matches?3:2.5,4096/Math.max(w,h,1));}
+  function qualityRatio(w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight){const dpr=Math.min(Math.max(window.devicePixelRatio||1,1),2);return Math.min(dpr,Math.sqrt(3.2e6/Math.max(w*h,1)));}
   renderer.setPixelRatio(qualityRatio());
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;

@@ -25,7 +25,7 @@ export class Tree {
   ease(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);}
   update(){const state=this.readState(),key=JSON.stringify(WinterCore.treeStyle(state));if(key!==this.styleKey){this.styleKey=key;this.engine.update(state);}this.points={length:this.engine.stats().bodyPoints};this.dirty=true;}
   resize(){if(!this.canvas.clientWidth||!this.canvas.clientHeight)return;this.engine.resize();this.resizeOverlay();this.dirty=true;}
-  resizeOverlay(){const {width,height}=this.engine.dimensions();if(this.overlay.width!==width||this.overlay.height!==height){this.overlay.width=width;this.overlay.height=height;}}
+  resizeOverlay(){const {width,height}=this.engine.dimensions(),scale=Math.min(1,1280/Math.max(width,height)),w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));if(this.overlay.width!==w||this.overlay.height!==h){this.overlay.width=w;this.overlay.height=h;}}
   start(instant=false){this.started=true;this.elapsed=instant?12:0;this.clock=this.particleClock=this.galaxyClock=this.windOffset=this.pointerWind=0;this.angle=0;this.dirty=true;this.onProgress(this.elapsed);}
   prepareIntro(){this.start(false);this.started=false;this.active=true;this.resize();this.render();}
   introPoint(u){const scale=this.readState().treeScale/100,r=3.72*(1-u)**.90,a=u*Math.PI*2*2.3+.35;return this.engine.project(Math.cos(a)*r*scale,Math.sin(a)*r*scale,.88+8.62*u*scale);}
@@ -33,8 +33,9 @@ export class Tree {
   getIntroTip(){return this.getIntroGuide(this.ease((this.elapsed-.5)/2.5)).point;}
   seek(t,clock){this.started=true;this.elapsed=Math.max(0,Math.min(12,t));if(Number.isFinite(clock)){const s=this.readState();this.clock=clock;this.particleClock=clock*s.particleSpeed/100;this.galaxyClock=clock*s.galaxySpeed/100;this.windOffset=clock*s.particleWind/100;this.pointerWind=0;}this.dirty=true;this.onProgress(this.elapsed);}
   drawOverlay(){
-    this.resizeOverlay();const x=this.ctx,w=this.overlay.width,h=this.overlay.height,s=this.readState();x.clearRect(0,0,w,h)
-    if(this.started&&this.elapsed>=.5&&this.elapsed<4.0){const head=this.ease((this.elapsed-.5)/2.5),fade=1-this.ease((this.elapsed-3.1)/.8);x.strokeStyle=s.ribbonColor;x.lineWidth=Math.max(.7,h*.001);x.globalAlpha=fade;x.beginPath();for(let i=0;i<=Math.floor(head*350);i++){const p=this.introPoint(i/350);i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y);}const last=this.introPoint(head);x.lineTo(last.x,last.y);x.stroke();x.fillStyle='#fff2dc';x.shadowColor=s.ribbonColor;x.shadowBlur=h*.025;x.beginPath();x.arc(last.x,last.y,Math.max(1,h*.002),0,Math.PI*2);x.fill();x.shadowBlur=0;x.globalAlpha=1;}
+    this.resizeOverlay();const x=this.ctx,w=this.overlay.width,h=this.overlay.height,s=this.readState(),d=this.engine.dimensions(),W=d.width,H=d.height;
+    x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);x.setTransform(w/W,0,0,h/H,0,0);
+    if(this.started&&this.elapsed>=.5&&this.elapsed<4.0){const head=this.ease((this.elapsed-.5)/2.5),fade=1-this.ease((this.elapsed-3.1)/.8);x.strokeStyle=s.ribbonColor;x.lineWidth=Math.max(.7,H*.001);x.globalAlpha=fade;x.beginPath();for(let i=0;i<=Math.floor(head*350);i++){const p=this.introPoint(i/350);i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y);}const last=this.introPoint(head);x.lineTo(last.x,last.y);x.stroke();x.fillStyle='#fff2dc';x.shadowColor=s.ribbonColor;x.shadowBlur=H*.025;x.beginPath();x.arc(last.x,last.y,Math.max(1,H*.002),0,Math.PI*2);x.fill();x.shadowBlur=0;x.globalAlpha=1;}
     this.treeDecor(x,this.clock,this.elapsed);
   }
   render(options={}){this.engine.render(this.clock,{stage:this.started?this.elapsed:0,angle:this.angle,particleTime:this.particleClock,galaxyTime:this.galaxyClock,windOffset:this.windOffset,...options});this.drawOverlay();this.frames++;}

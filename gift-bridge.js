@@ -24,7 +24,7 @@ export class GiftBridge {
       const u=rand(),v=rand(),radius=Math.max(Math.abs(u-.5)*2,Math.abs(v-.5)*2),birth=.20+(1-radius)*.95+rand()*.47;
       return {id,u,v,birth,join:.44+rand()*.55,speed:.91+rand()*.08,size:.42+rand()*.96,phase:rand()*Math.PI*2,twist:(rand()-.5)*1.4,glow:rand()<.23};
     });
-    this.resize=()=>{const ratio=Math.min(Math.max(1.5,devicePixelRatio||1),2,4096/Math.max(innerWidth,innerHeight));this.canvas.width=Math.round(innerWidth*ratio);this.canvas.height=Math.round(innerHeight*ratio);this.canvas.style.width=innerWidth+'px';this.canvas.style.height=innerHeight+'px';this.ctx.setTransform(ratio,0,0,ratio,0,0);this.options.resizeTree();};
+    this.resize=()=>{const ratio=Math.min(Math.max(1,devicePixelRatio||1),2,4096/Math.max(innerWidth,innerHeight));this.canvas.width=Math.round(innerWidth*ratio);this.canvas.height=Math.round(innerHeight*ratio);this.canvas.style.width=innerWidth+'px';this.canvas.style.height=innerHeight+'px';this.ctx.setTransform(ratio,0,0,ratio,0,0);this.options.resizeTree();};
     addEventListener('resize',this.resize);this.resize();this.last=performance.now();this.raf=requestAnimationFrame(t=>this.frame(t));
     return new Promise(resolve=>this.resolve=resolve);
   }

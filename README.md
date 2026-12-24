@@ -33,7 +33,7 @@ npm ci
 npm run build
 ~~~
 
-把生成的 dist/ 目录里的全部文件（含 gift.html、audio/、fonts/、gift-art/）部署到静态网站空间即可，请保持这些文件和目录与 index.html 的相对位置不变。生产环境只需这些静态文件，不需要运行 Node.js。
+把生成的 dist/ 目录里的全部文件（含 gift.html、audio/、fonts/、gift-art/）部署到静态网站空间即可，请保持这些文件和目录与 index.html 的相对位置不变。index.html 与 gift.html 会按需加载 fonts/ 中的字体和 gift-art/ 中当前封面的素材；导出赠送版或可编辑 HTML 时仍会把字体与素材内嵌成可离线打开的单文件。生产环境只需这些静态文件，不需要运行 Node.js。
 
 需要生成同样的部署压缩包时，运行：
 

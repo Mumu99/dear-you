@@ -21,7 +21,7 @@ const settle=page=>page.eval('new Promise(resolve=>setTimeout(resolve,650))');
    if(width===424){assert(m.recipient.bottom<=m.panels.bottom+1,JSON.stringify(m));await p.shot(path.join(out,'after-editing.png'));}
    checks.push({size:[width,height],mode:'editing',card:r,editor:m.editor,header:m.header,inputSize:m.inputSize});
    await p.click('#editor-close');await settle(p);m=await metrics();r=m.card.presentation;
-   assert(r.y>=m.header.bottom&&r.y+r.height<m.toggle.y-8,JSON.stringify(m));assert(r.x>=0&&r.x+r.width<=width);assert.equal(m.card.pixelRatio,3);assert(m.card.renderSize.width<=4096&&m.card.renderSize.height<=4096);
+   assert(r.y>=m.header.bottom&&r.y+r.height<m.toggle.y-8,JSON.stringify(m));assert(r.x>=0&&r.x+r.width<=width);assert.equal(m.card.pixelRatio,2);assert(m.card.renderSize.width<=4096&&m.card.renderSize.height<=4096);
    if(width===424)await p.shot(path.join(out,'after-viewing.png'));
    checks.push({size:[width,height],mode:'viewing',card:r,toggle:m.toggle,pixelRatio:m.card.pixelRatio,renderSize:m.card.renderSize});
    await p.click('#open-btn');await p.wait('WinterLetter.getStats().open');await settle(p);m=await metrics();r=m.card.presentation;
@@ -32,7 +32,7 @@ const settle=page=>page.eval('new Promise(resolve=>setTimeout(resolve,650))');
   }
   await p.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:3,mobile:true});await settle(p);
   await p.fill('#message','想和你一起，\n把冬天过得慢一点。');await p.wait('WinterLetter.getState().message.includes("慢一点")&&WinterLetter.getStats().open');await settle(p);const reading=await metrics();assert(reading.card.presentation.y>=reading.header.bottom-1);checks.push({mode:'edit message opens the readable page without header overlap'});
-  await p.send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});await p.click('#editor-close');await settle(p);const desktop=await metrics();assert.equal(desktop.card.mobileFraming,false);assert.equal(desktop.card.pixelRatio,2);checks.push({mode:'desktop retains original frame and sample limits',pixelRatio:desktop.card.pixelRatio});
+  await p.send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});await p.click('#editor-close');await settle(p);const desktop=await metrics();assert.equal(desktop.card.mobileFraming,false);assert.equal(desktop.card.pixelRatio,1);checks.push({mode:'desktop uses native-pixel sampling with capped mobile framing',pixelRatio:desktop.card.pixelRatio});
   p.close();p=await b.newPage('about:blank',390,844);await p.send('Network.disable');
   await p.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:3,mobile:true});
   await p.send('Network.setUserAgentOverride',{userAgent:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36'});

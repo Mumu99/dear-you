@@ -24,9 +24,11 @@ rebuildArc();`+body.slice(arcEnd);
 body=change(body,"function buildQuality(){const scale=","function buildQuality(){const density=1;const scale=density*(");
 body=change(body,"(mobile?.57:.90);let t=performance.now();","(mobile?.57:.90));qualityScale=scale;let t=performance.now();");
 body=change(body,'const data=buildParticles(scale);particleCount=data.length/10;','rawData=buildParticles(scale);const data=applyStyle(rawData);particleCount=data.length/10;');
+body=change(body,"gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);gl.useProgram(prog);","gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);styledKey=applyKey();gl.useProgram(prog);");
+body=change(body,"premultipliedAlpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'","premultipliedAlpha:false,powerPreference:'high-performance'");
 const resizeStart=body.indexOf('function resize(){');
 body=body.slice(0,resizeStart)+`function sizeTo(w,h){w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));if(w===renderW&&h===renderH)return;canvas.width=w;canvas.height=h;renderW=w;renderH=h;targets(w,h);}
-function resize(){const rect=canvas.getBoundingClientRect(),dpr=Math.min(Math.max(devicePixelRatio||1,2),2.5),cap=3840,scale=Math.min(1,cap/Math.max(rect.width*dpr,rect.height*dpr));sizeTo(rect.width*dpr*scale,rect.height*dpr*scale);}
+function resize(){const rect=canvas.getBoundingClientRect(),dpr=Math.min(Math.max(devicePixelRatio||1,1),2),cap=3840,area=Math.max(1,rect.width*rect.height),scale=Math.min(1,cap/Math.max(rect.width*dpr,rect.height*dpr),Math.sqrt(2.6e6/(area*dpr*dpr)));sizeTo(rect.width*dpr*scale,rect.height*dpr*scale);}
 `;
 // Keep the source's complete draw passes, including its particle kinds, two
 // ribbon tracks, HDR target, threshold, two blur passes and final tone mapping.
@@ -79,7 +81,7 @@ const status={textContent:''},nodes=new Map();const $=id=>{if(!nodes.has(id))nod
 function fail(message){throw Error(message);}
 ${body}
 ${extra}
-function render(time,options={}){elapsed=time;particleTime=options.particleTime??time;galaxyTime=options.galaxyTime??time;windOffset=options.windOffset??0;stage=options.stage??12;yaw=-Math.PI/2+(options.angle||0)+(style.rotate?time*.065:0);if(options.width)sizeTo(options.width,options.height);else resize();const sampleScale=renderH/Math.max(1,canvas.clientHeight||renderH);bloomStrength=.44*style.glow/65;exposure=.90;${draw}}
+function render(time,options={}){elapsed=time;particleTime=options.particleTime??time;galaxyTime=options.galaxyTime??time;windOffset=options.windOffset??0;stage=options.stage??12;yaw=-Math.PI/2+(options.angle||0)+(style.rotate?time*.065:0);if(options.width)sizeTo(options.width,options.height);const sampleScale=renderH/Math.max(1,canvas.clientHeight||renderH);bloomStrength=.44*style.glow/65;exposure=.90;${draw}}
 TURNS=4.85;rebuildArc();setup();particleCapacity=rawData.byteLength;referenceTree=createReferenceTreePass(gl);update(style);
 return {render,resize,update,project,dimensions:()=>({width:renderW,height:renderH}),view:()=>({yaw,pitch,distance,targetZ:isPortraitPhone()?5.55:4.2,mvp:lastMVP?Array.from(lastMVP):null}),stats:()=>({renderer:'WebGL2',implementation:'Pink-Gold-Christmas-Tree',treeSource:style.treeModel==='spruce'?'圣诞树代码.html':'Pink-Gold-Christmas-Tree',treeModel:style.treeModel,treeScale:style.treeScale,bodyPalette:referenceTree.stats().bodyPalette,treeBounds:[project(0,0,.88),project(0,0,.88+8.62*style.treeScale/100)],pointCount:particleCount+(style.treeModel==='spruce'?referenceTree.stats().bodyPoints:0),bodyPoints:style.treeModel==='spruce'?referenceTree.stats().bodyPoints:bodyPoints,snowCount,groundSnowCount,snowSamples:currentSnowSamples(),particleTime,galaxyTime,windOffset,quality,clock:elapsed,hdr:mainTarget&&bloomReady,bloom:bloomReady,renderSize:{width:renderW,height:renderH},bloomSize:bloomA?{width:bloomA.w,height:bloomA.h}:null,distance,pitch,camera:{yaw,pitch,distance,targetZ:isPortraitPhone()?5.55:4.2,mvp:lastMVP?Array.from(lastMVP):null}}),dispose};
 }
