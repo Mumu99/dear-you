@@ -111,3 +111,11 @@ body.gift-mode[data-gift-stage=tree] .revisit-btn{display:inline-flex}
 .share-dialog p{font-size:13px;color:var(--muted);margin:10px 0}
 .share-dialog input{width:100%;padding:10px;font:12px/1.6 monospace;color:var(--ink);border:1px solid var(--line);border-radius:4px;background:transparent}
 
+/* 移动端键盘弹出时让编辑面板占满可视区域，避免输入框被底部栏或键盘裁切。 */
+@media(max-width:767px){
+  body.typing .editor,body.typing.editing .editor{top:calc(var(--ui-visible-top,0px) + var(--ui-safe-top,0px) + 8px);bottom:auto;height:calc(var(--ui-visible-height,100vh) - var(--ui-safe-top,0px) - 16px);max-height:none}
+  body.typing .editor--tabs{grid-template-rows:45px minmax(0,1fr)}
+  body.typing .editor-footer{display:none}
+  body.typing .editor-panels{padding-bottom:20px}
+}
+
